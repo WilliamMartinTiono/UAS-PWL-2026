@@ -1,0 +1,220 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* Theming is light only, so the framework's pagination must not switch with the system. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Banknote look: deep pine, engraved brass, and one engraved card for the amount that matters. */
+@theme {
+    --font-sans: 'Segoe UI Variable Text', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --font-sign: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --color-rack: #10312d;
+    --color-rack-light: #1b4a43;
+    --color-rack-deep: #0b2522;
+    --color-tag: #d8b56d;
+    --color-floor: #eff3f2;
+    --color-line: #d9e1df;
+    --color-steel: #546762;
+    --color-go: #14734f;
+    --color-stop: #b3362c;
+    --color-series: #23806c;
+    --shadow-panel: 0 1px 2px rgb(16 49 45 / 0.05), 0 10px 28px -18px rgb(16 49 45 / 0.28);
+    --shadow-float: 0 24px 60px -16px rgb(11 37 34 / 0.45);
+}
+
+@layer base {
+    body {
+        @apply bg-floor text-rack font-sans text-[15px] antialiased;
+    }
+
+    h1,
+    h2 {
+        @apply font-sign tracking-tight text-balance;
+    }
+
+    :focus-visible {
+        @apply outline-series outline-2 outline-offset-2;
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+
+    input[type='checkbox'] {
+        @apply accent-rack size-4.5;
+    }
+}
+
+@layer components {
+    .panel {
+        @apply border-line/80 shadow-panel rounded-2xl border bg-white p-5;
+    }
+
+    .btn {
+        @apply border-line hover:border-steel/60 hover:bg-floor inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors active:translate-y-px disabled:pointer-events-none disabled:opacity-45;
+    }
+
+    .btn-main {
+        @apply border-rack bg-rack hover:border-rack-light hover:bg-rack-light text-white;
+    }
+
+    .btn-go {
+        @apply border-go bg-go hover:border-go hover:bg-go text-white hover:brightness-115;
+    }
+
+    .btn-stop {
+        @apply border-stop bg-stop hover:border-stop hover:bg-stop text-white hover:brightness-115;
+    }
+
+    .btn-small {
+        @apply min-h-8 rounded-md px-2.5 py-1;
+    }
+
+    .input {
+        @apply border-steel/45 hover:border-steel min-h-10 w-full rounded-lg border bg-white px-3 py-2 text-[15px] transition-colors;
+    }
+
+    .input[type='file'] {
+        @apply file:bg-floor file:text-rack file:-my-0.5 file:mr-3 file:rounded-md file:px-3 file:py-1 file:text-sm file:font-semibold;
+    }
+
+    .combobox {
+        @apply pr-9;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2310312d' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.75rem;
+    }
+
+    .table {
+        @apply w-full text-left text-sm;
+
+        th {
+            @apply border-line text-steel border-b px-3 py-2.5 font-semibold whitespace-nowrap;
+        }
+
+        td {
+            @apply border-line/60 border-b px-3 py-3 align-middle;
+        }
+
+        tbody tr {
+            @apply hover:bg-floor/60 transition-colors;
+        }
+
+        tbody tr:last-child td {
+            @apply border-b-0;
+        }
+
+        .num {
+            @apply text-right whitespace-nowrap tabular-nums;
+        }
+    }
+
+    .badge {
+        @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+    }
+
+    .tabs {
+        @apply border-line/80 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border bg-white p-1 text-sm;
+
+        a {
+            @apply text-steel hover:bg-floor hover:text-rack rounded-lg px-4 py-2 font-semibold whitespace-nowrap transition-colors;
+        }
+
+        a[aria-current] {
+            @apply bg-rack text-white;
+        }
+    }
+
+    /* The engraved card. */
+    .tag {
+        @apply bg-rack font-sign relative isolate overflow-hidden rounded-xl px-5 py-4 tracking-tight text-white tabular-nums;
+    }
+
+    .tag::before {
+        @apply absolute -z-10 opacity-30;
+        content: '';
+        inset: 50% 0 auto auto;
+        height: min(220%, 30rem);
+        translate: 55% -50%;
+        aspect-ratio: 1;
+        background: url('../images/rosette.svg') center / contain no-repeat;
+    }
+
+    .tag-cover::before {
+        @apply opacity-60;
+        inset: 50% auto auto 50%;
+        width: min(92%, 38rem);
+        height: auto;
+        translate: -50% -56%;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-white/75 transition-colors hover:bg-white/8 hover:text-white;
+
+        svg {
+            @apply text-white/55;
+        }
+    }
+
+    .nav-link[aria-current] {
+        @apply bg-white/10 font-semibold text-white;
+
+        svg {
+            @apply text-tag;
+        }
+    }
+}
+
+dialog {
+    @apply shadow-float text-rack m-auto w-[min(94vw,36rem)] rounded-2xl bg-white p-0;
+}
+
+dialog::backdrop {
+    background: rgb(11 37 34 / 0.55);
+    backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+        animation: dialog-in 160ms ease-out;
+    }
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .no-print,
+    aside,
+    header {
+        display: none !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    .print-plain {
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
