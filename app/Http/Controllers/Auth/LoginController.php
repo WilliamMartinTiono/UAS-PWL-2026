@@ -55,7 +55,7 @@ class LoginController extends Controller
                 : __('Akun kamu dinonaktifkan. Hubungi admin.')]);
         }
 
-        if ($user->isAdmin() && $user->trustedIps()->exists() && ! $user->trustedIps()->where('ip', $request->ip())->exists()) {
+        if ($user->isAdmin() && $user->trustedIps()->exists() && ! $user->trustsIp($request->ip())) {
             return $this->challengeAdmin($request, $user, $otp);
         }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\EventLog;
 use App\Models\Product;
+use App\Services\UploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class ProductNameController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $product->update($request->validate([
-            'code' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product)],
+            'code' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product), Rule::unique('products', 'barcode')->ignore($product)],
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:categories,id'],
         ]));
@@ -50,13 +51,14 @@ class ProductNameController extends Controller
         return back()->with('success', __('Data disimpan.'));
     }
 
-    public function destroy(Product $product): RedirectResponse
+    public function destroy(Product $product, UploadService $uploads): RedirectResponse
     {
         if ($product->stock > 0) {
             return back()->withErrors(['product' => __('Barang masih punya stok. Kosongkan stok di Manajemen Gudang dulu.')]);
         }
 
         $product->delete();
+        $uploads->delete($product->photo);
         EventLog::record('warning', 'delete', "Barang {$product->name} dihapus");
 
         return back()->with('success', __('Data dihapus.'));

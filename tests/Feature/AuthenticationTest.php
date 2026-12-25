@@ -78,6 +78,17 @@ test('an admin on a new IP must enter the emailed code', function () {
     $this->assertAuthenticatedAs($admin);
 });
 
+test('the same computer over IPv4 and IPv6 is not a new IP', function () {
+    Mail::fake();
+    $admin = User::factory()->admin()->create();
+    $admin->trustedIps()->create(['ip' => '::1']);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+        ->post(route('login'), ['login' => $admin->username, 'password' => 'Rahasia#123'])->assertRedirect(route('pin.show'));
+
+    Mail::assertNothingSent();
+});
+
 test('registration stores a pending account and emails the admin', function () {
     Mail::fake();
     $admin = User::factory()->admin()->create();

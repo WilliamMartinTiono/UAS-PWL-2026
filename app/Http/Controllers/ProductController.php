@@ -69,7 +69,8 @@ class ProductController extends Controller
     public function update(Request $request, Product $product): RedirectResponse
     {
         $data = $this->validated($request, $product);
-        $data['photo'] = $this->uploads->store($request->file('photo'), 'products', $product->photo);
+        $previousPhoto = $product->photo;
+        $data['photo'] = $this->uploads->store($request->file('photo'), 'products') ?? $previousPhoto;
 
         DB::transaction(function () use ($product, $data): void {
             $locked = Product::query()->lockForUpdate()->findOrFail($product->id);
@@ -77,6 +78,11 @@ class ProductController extends Controller
             // Apply only the change made in the form, so sales recorded while it was open are kept.
             $this->stock->move($locked, (int) $data['stock'] - (int) ($data['original_stock'] ?? $locked->stock), 'adjustment');
         });
+
+        if ($data['photo'] !== $previousPhoto) {
+            $this->uploads->delete($previousPhoto);
+        }
+
         EventLog::record('info', 'update', "Barang {$product->name} diubah");
 
         return redirect()->route('products.index')->with('success', __('Barang diperbarui.'));
@@ -161,8 +167,8 @@ class ProductController extends Controller
         $request->merge(['barcode' => $request->input('barcode') ?: $request->input('code')]);
 
         return $request->validate([
-            'code' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product)],
-            'barcode' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product)],
+            'code' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product), Rule::unique('products', 'barcode')->ignore($product)],
+            'barcode' => ['required', 'string', 'max:50', 'regex:/^[\x21-\x7E]+$/', Rule::unique('products')->ignore($product), Rule::unique('products', 'code')->ignore($product)],
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'unit' => ['required', 'string', 'max:30'],

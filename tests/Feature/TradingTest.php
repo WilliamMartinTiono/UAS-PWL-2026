@@ -208,3 +208,41 @@ test('the home page shows sales for today and the last seven days', function () 
     $response = signIn($this->admin)->get(route('dashboard'))->assertOk()->assertViewHas('salesTotal', 33300)->assertViewHas('salesCount', 1);
     expect($response->viewData('week')->pluck('total')->all())->toBe([22200, 0, 0, 0, 0, 0, 33300]);
 });
+
+test('an import file without some columns keeps those values on existing products', function () {
+    $category = Category::factory()->create();
+    $product = Product::factory()->create([
+        'code' => 'A1', 'barcode' => '899123', 'unit' => 'pak', 'sell_price' => 5000, 'stock' => 8, 'min_stock' => 3, 'category_id' => $category->id, 'expires_at' => '2027-01-31',
+    ]);
+    $file = app(Spreadsheet::class)->write(['Kode', 'Nama'], [['A1', 'Nama baru'], ['A2', 'Barang baru']]);
+
+    signIn($this->admin)->post(route('products.import'), ['file' => UploadedFile::fake()->createWithContent('barang.xlsx', $file)])->assertSessionHasNoErrors();
+
+    expect($product->fresh()->only('name', 'barcode', 'unit', 'sell_price', 'stock', 'min_stock', 'category_id'))
+        ->toBe(['name' => 'Nama baru', 'barcode' => '899123', 'unit' => 'pak', 'sell_price' => 5000, 'stock' => 8, 'min_stock' => 3, 'category_id' => $category->id])
+        ->and($product->fresh()->expires_at->toDateString())->toBe('2027-01-31')
+        ->and(Product::query()->where('code', 'A2')->sole()->only('barcode', 'unit', 'stock'))->toBe(['barcode' => 'A2', 'unit' => 'pcs', 'stock' => 0]);
+});
+
+test('a product keeps its photo when the edit is refused', function () {
+    Storage::fake('local');
+    $photo = UploadedFile::fake()->create('lama.jpg', 1, 'image/jpeg')->store('uploads/products', 'local');
+    $product = Product::factory()->create(['stock' => 7, 'photo' => $photo]);
+
+    signIn($this->admin)->put(route('products.update', $product), [
+        ...$product->only('code', 'barcode', 'name', 'unit', 'sell_price', 'min_stock'), 'original_stock' => 10, 'stock' => 0, 'photo' => UploadedFile::fake()->create('baru.jpg', 1, 'image/jpeg'),
+    ])->assertSessionHasErrors('items');
+
+    expect($product->fresh()->photo)->toBe($photo);
+    Storage::disk('local')->assertExists($photo);
+});
+
+test('a code cannot be the barcode of another product', function () {
+    Product::factory()->create(['code' => 'A1', 'barcode' => '899123']);
+    $product = Product::factory()->create(['stock' => 0]);
+
+    signIn($this->admin)->put(route('master.product-names.update', $product), ['code' => '899123', 'name' => 'Garam'])->assertSessionHasErrors('code');
+    signIn($this->admin)->put(route('products.update', $product), [
+        ...$product->only('name', 'unit', 'sell_price', 'min_stock', 'stock'), 'code' => '899123', 'barcode' => 'A1',
+    ])->assertSessionHasErrors(['code', 'barcode']);
+});

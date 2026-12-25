@@ -3,6 +3,9 @@
 use App\Models\Employee;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\UploadService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 $pages = [
     'dashboard', 'pos.index', 'products.index', 'products.create', 'products.history', 'purchases.index', 'purchases.create', 'sales.index',
@@ -71,3 +74,13 @@ test('the admin account cannot be suspended or deleted', function () {
     signIn($admin)->patch(route('users.status', $admin->employee), ['status' => 'suspended'])->assertForbidden();
     signIn($admin)->delete(route('users.destroy', $admin->employee))->assertForbidden();
 });
+
+test('purchase and accounting files need access to their module', function (string $folder, string $module) {
+    Storage::fake('local');
+    $url = UploadService::url(UploadedFile::fake()->create('bukti.jpg', 1, 'image/jpeg')->store("uploads/{$folder}", 'local'));
+    $cashier = User::factory()->withAccess(['pos' => ['view']])->create();
+    $clerk = User::factory()->withAccess([$module => ['view']])->create();
+
+    signIn($cashier)->get($url)->assertForbidden();
+    signIn($clerk)->get($url)->assertOk();
+})->with([['purchases', 'purchases'], ['accounting', 'accounting']]);

@@ -75,6 +75,10 @@ class DatabaseBackup
                     DB::connection()->getPdo()->exec($line);
                     $count++;
                 }
+
+                // The restored accounts can have other owners, so nobody stays signed in.
+                DB::table('sessions')->delete();
+                DB::table('one_time_codes')->delete();
             });
         } finally {
             Schema::enableForeignKeyConstraints();

@@ -60,6 +60,16 @@ class User extends Authenticatable
         return $this->hasMany(TrustedIp::class);
     }
 
+    /**
+     * This computer itself can connect as 127.0.0.1 or as ::1, so both count as the same address.
+     */
+    public function trustsIp(?string $ip): bool
+    {
+        $loopback = ['127.0.0.1', '::1'];
+
+        return $this->trustedIps()->whereIn('ip', in_array($ip, $loopback, true) ? $loopback : [$ip])->exists();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

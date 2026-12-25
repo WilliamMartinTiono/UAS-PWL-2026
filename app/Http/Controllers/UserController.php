@@ -38,7 +38,11 @@ class UserController extends Controller
     {
         $next = (int) Employee::query()->max('id') + 1;
 
-        return view('users.form', ['employee' => new Employee(['code' => sprintf('KRY-%04d', $next), 'permissions' => []])]);
+        while (Employee::query()->where('code', $code = sprintf('KRY-%04d', $next))->exists()) {
+            $next++;
+        }
+
+        return view('users.form', ['employee' => new Employee(['code' => $code, 'permissions' => []])]);
     }
 
     public function store(Request $request): RedirectResponse

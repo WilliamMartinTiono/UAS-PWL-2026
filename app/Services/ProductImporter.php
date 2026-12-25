@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Product;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,12 @@ class ProductImporter
 {
     /** The export uses the same headings, so an exported file can be edited and imported again. */
     public const HEADINGS = ['Kode', 'Barcode', 'Nama', 'Kategori', 'Satuan', 'Harga Jual', 'Stok', 'Batas Stok', 'Kadaluarsa'];
+
+    /** Columns a file may leave out, with the product field each one fills. */
+    private const OPTIONAL = [
+        'barcode' => 'barcode', 'kategori' => 'category_id', 'satuan' => 'unit', 'harga jual' => 'sell_price',
+        'stok' => 'stock', 'batas stok' => 'min_stock', 'kadaluarsa' => 'expires_at',
+    ];
 
     public function __construct(private Spreadsheet $spreadsheet, private StockService $stock) {}
 
@@ -73,13 +80,23 @@ class ProductImporter
 
         $product = Product::query()->where('code', $data['code'])->lockForUpdate()->first() ?? new Product;
 
-        if (Product::query()->where('barcode', $data['barcode'])->when($product->exists, fn ($q) => $q->whereKeyNot($product->id))->exists()) {
+        $category = trim($row['kategori'] ?? '');
+        $data['category_id'] = $category === '' ? null : $this->categoryId($category);
+
+        if ($product->exists) {
+            // An existing product keeps its value for every column the file does not have.
+            $data = Arr::except($data, array_values(array_diff_key(self::OPTIONAL, $row)));
+        }
+
+        if (isset($data['barcode']) && Product::query()->where('barcode', $data['barcode'])->when($product->exists, fn ($q) => $q->whereKeyNot($product->id))->exists()) {
             $this->fail($line, __('Barcode sudah dipakai barang lain.'));
         }
 
-        $category = trim($row['kategori'] ?? '');
-        $product->fill([...$data, 'category_id' => $category === '' ? null : $this->categoryId($category)])->save();
-        $this->stock->move($product, (int) $data['stock'] - $product->stock, 'import');
+        $product->fill($data)->save();
+
+        if (isset($data['stock'])) {
+            $this->stock->move($product, (int) $data['stock'] - $product->stock, 'import');
+        }
     }
 
     private function categoryId(string $name): int
